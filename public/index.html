@@ -12,26 +12,58 @@
       theme: {
         extend: {
           colors: {
-            'bg': '#0f172a',
-            'card': '#111827',
-            'text': '#f1f5f9',
-            'muted': '#94a3b8',
-            'accent': '#3b82f6',
-            'accent-hover': '#2563eb',
-            'danger': '#ef4444',
-            'danger-hover': '#dc2626',
-            'border': '#1e293b',
-            'border-light': '#334155',
+            'bg': 'var(--color-bg)',
+            'card': 'var(--color-card)',
+            'text': 'var(--color-text)',
+            'muted': 'var(--color-muted)',
+            'accent': 'var(--color-accent)',
+            'accent-hover': 'var(--color-accent-hover)',
+            'danger': 'var(--color-danger)',
+            'danger-hover': 'var(--color-danger-hover)',
+            'border': 'var(--color-border)',
+            'border-light': 'var(--color-border-light)',
           }
         }
       }
     }
   </script>
   <style>
+    :root, [data-theme="dark"] {
+      --color-bg: #0f172a;
+      --color-card: #111827;
+      --color-text: #f1f5f9;
+      --color-muted: #94a3b8;
+      --color-accent: #3b82f6;
+      --color-accent-hover: #2563eb;
+      --color-danger: #ef4444;
+      --color-danger-hover: #dc2626;
+      --color-border: #1e293b;
+      --color-border-light: #334155;
+      --gradient-start: #0b1223;
+      --gradient-mid: #0f172a;
+      --gradient-end: #0a0f1c;
+    }
+    [data-theme="light"] {
+      --color-bg: #f1f5f9;
+      --color-card: #ffffff;
+      --color-text: #1e293b;
+      --color-muted: #64748b;
+      --color-accent: #3b82f6;
+      --color-accent-hover: #2563eb;
+      --color-danger: #ef4444;
+      --color-danger-hover: #dc2626;
+      --color-border: #e2e8f0;
+      --color-border-light: #cbd5e1;
+      --gradient-start: #f1f5f9;
+      --gradient-mid: #e2e8f0;
+      --gradient-end: #f1f5f9;
+    }
     body {
       font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, sans-serif;
-      background: linear-gradient(135deg, #0b1223 0%, #0f172a 50%, #0a0f1c 100%);
+      background: linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-mid) 50%, var(--gradient-end) 100%);
       min-height: 100vh;
+      background-color: var(--color-bg);
+      color: var(--color-text);
     }
     
     @keyframes fadeIn {
@@ -49,9 +81,15 @@
 <body>
   <div class="max-w-2xl mx-auto my-16 px-5 md:my-16 my-5 md:px-5 px-4">
     <div class="bg-card border border-border rounded-2xl p-8 md:p-8 p-6 shadow-2xl backdrop-blur-sm animate-fade-in" role="application" aria-label="Todo app">
-      <header class="mb-8">
-        <h1 class="text-3xl font-bold mb-3 bg-gradient-to-r from-text to-muted bg-clip-text text-transparent">Toro</h1>
-        <div class="text-muted text-base leading-relaxed">Your personal task manager</div>
+      <header class="mb-8 flex justify-between items-center">
+        <div>
+          <h1 class="text-3xl font-bold mb-3 bg-gradient-to-r from-text to-muted bg-clip-text text-transparent">Toro</h1>
+          <div class="text-muted text-base leading-relaxed">Your personal task manager</div>
+        </div>
+        <div id="theme-switcher" class="flex gap-2">
+          <button data-theme="light" class="theme-btn ghost px-3 py-2 rounded-xl bg-transparent text-muted border border-border-light cursor-pointer transition-all duration-200 hover:bg-accent/10 hover:text-accent hover:border-accent">Light</button>
+          <button data-theme="dark" class="theme-btn ghost px-3 py-2 rounded-xl bg-transparent text-muted border border-border-light cursor-pointer transition-all duration-200 hover:bg-accent/10 hover:text-accent hover:border-accent">Dark</button>
+        </div>
       </header>
 
       <section class="mb-6">
@@ -87,7 +125,8 @@
 
       <section class="mt-6 pt-5 border-t border-border">
         <div class="flex gap-2 flex-wrap">
-          <button class="ghost px-4 py-2 rounded-xl bg-transparent text-muted border border-border-light cursor-pointer transition-all duration-200 hover:bg-accent/10 hover:text-accent hover:border-accent" id="exportBtn" title="Export as JSON">Export</button>
+          <button class="ghost px-4 py-2 rounded-xl bg-transparent text-muted border border-border-light cursor-pointer transition-all duration-200 hover:bg-accent/10 hover:text-accent hover:border-accent" id="exportBtn" title="Export as JSON">Export to JSON</button>
+          <button class="ghost px-4 py-2 rounded-xl bg-transparent text-muted border border-border-light cursor-pointer transition-all duration-200 hover:bg-accent/10 hover:text-accent hover:border-accent" id="exportCsvBtn" title="Export as CSV">Export to CSV</button>
           <button class="ghost px-4 py-2 rounded-xl bg-transparent text-muted border border-border-light cursor-pointer transition-all duration-200 hover:bg-accent/10 hover:text-accent hover:border-accent" id="importBtn" title="Import from JSON">Import</button>
           <input type="file" id="fileInput" accept="application/json" hidden />
         </div>
@@ -99,9 +138,11 @@
     $(document).ready(function() {
       // --- Storage & State ------------------------------------------------------
       const LS_KEY = "todos.v1";
+      const THEME_KEY = "theme.v1";
       const state = {
         filter: "all",
-        todos: load()
+        todos: [],
+        theme: 'dark'
       };
 
       // --- Utility Functions ---------------------------------------------------
@@ -111,15 +152,19 @@
 
       function load() {
         try {
-          const raw = localStorage.getItem(LS_KEY);
-          return raw ? JSON.parse(raw) : [];
+          const rawTodos = localStorage.getItem(LS_KEY);
+          state.todos = rawTodos ? JSON.parse(rawTodos) : [];
+          const savedTheme = localStorage.getItem(THEME_KEY);
+          state.theme = savedTheme || 'dark';
         } catch { 
-          return []; 
+          state.todos = [];
+          state.theme = 'dark';
         }
       }
 
       function save() {
         localStorage.setItem(LS_KEY, JSON.stringify(state.todos));
+        localStorage.setItem(THEME_KEY, state.theme);
         updateStorageInfo();
       }
 
@@ -261,6 +306,30 @@
         URL.revokeObjectURL(url);
       }
 
+      function exportCSV() {
+        const headers = ["id", "title", "completed", "createdAt"];
+        const csvRows = [headers.join(",")];
+
+        state.todos.forEach(todo => {
+          const row = [
+            todo.id,
+            `"${todo.title.replace(/"/g, '""')}"`, // Handle quotes
+            todo.completed,
+            new Date(todo.createdAt).toISOString()
+          ];
+          csvRows.push(row.join(","));
+        });
+
+        const csvString = csvRows.join("\n");
+        const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const $a = $('<a>').attr({ href: url, download: "todos.csv" });
+        $('body').append($a);
+        $a[0].click();
+        $a.remove();
+        URL.revokeObjectURL(url);
+      }
+
       function importJSON(file) {
         const reader = new FileReader();
         reader.onload = function(e) {
@@ -285,7 +354,20 @@
         reader.readAsText(file);
       }
 
+      // --- Theme Switching ------------------------------------------------------
+      function setTheme(theme) {
+        state.theme = theme;
+        $('html').attr('data-theme', theme);
+        $('.theme-btn').removeClass('active');
+        $(`.theme-btn[data-theme="${theme}"]`).addClass('active');
+        save();
+      }
+
       // --- Event Handlers ------------------------------------------------------
+      $("#theme-switcher").on('click', '.theme-btn', function() {
+        setTheme($(this).data('theme'));
+      });
+
       $("#addBtn").on('click', function() {
         const title = $("#newTodo").val();
         addTodo(title);
@@ -314,6 +396,8 @@
       });
 
       $("#exportBtn").on('click', exportJSON);
+
+      $("#exportCsvBtn").on('click', exportCSV);
       
       $("#importBtn").on('click', function() {
         $("#fileInput").click();
@@ -328,6 +412,9 @@
       });
 
       // --- Bootstrap ------------------------------------------------------------
+      load();
+      setTheme(state.theme);
+
       // Only seed initial data for first-time users (when localStorage has never been initialized)
       const hasBeenInitialized = localStorage.getItem(LS_KEY) !== null;
       if (state.todos.length === 0 && !hasBeenInitialized) {
